@@ -31,6 +31,13 @@ def validate(text: str) -> None:
     text.encode("utf-8")  # must be encodable as UTF-8
 
 
+def verify_written(data: bytes) -> None:
+    """Re-read the written file and raise ValueError if bytes differ."""
+    back = OUTPUT_PATH.read_bytes()
+    if back != data:
+        raise ValueError("/output/entry.txt does not match written bytes")
+
+
 def main() -> int:
     try:
         validate(ENTRY)
@@ -40,12 +47,10 @@ def main() -> int:
     data = ENTRY.encode("utf-8")
     OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)
     OUTPUT_PATH.write_bytes(data)
-    back = OUTPUT_PATH.read_bytes()
-    if back != data:
-        print(
-            "verification failed: /output/entry.txt does not match",
-            file=sys.stderr,
-        )
+    try:
+        verify_written(data)
+    except ValueError as exc:
+        print(f"verification failed: {exc}", file=sys.stderr)
         return 1
     print(f"wrote {len(data)} bytes ({len(ENTRY)} characters) to {OUTPUT_PATH}")
     return 0
